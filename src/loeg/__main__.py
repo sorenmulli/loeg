@@ -26,12 +26,16 @@ def colour(log: str) -> str:
     return log
 
 
+def mutate_log(log: str) -> str:
+    log = log.strip()
+    if (skip_before := log.find(SKIP_EVERYTHING_BEFORE)) != -1:
+        log = log[skip_before + len(SKIP_EVERYTHING_BEFORE) :]
+    return colour(log)
+
 def log_cli_jsonl(line: str):
     log_data = json.loads(line)
     log: str = json.loads(log_data["line"])["log"].strip()
-    if (skip_before := log.find(SKIP_EVERYTHING_BEFORE)) != -1:
-        log = log[skip_before + len(SKIP_EVERYTHING_BEFORE) :]
-    log = colour(log)
+    log = mutate_log(log)
     log_labels = log_data.get("labels", {})
     for label in LABELS_TO_SHOW:
         if label_info := log_labels.get(label):
@@ -45,7 +49,7 @@ def main():
             log_cli_jsonl(line)
         except (JSONDecodeError, KeyError):
             if line.strip():
-                print(line, end="")
+                print(mutate_log(line))
 
 
 if __name__ == "__main__":
